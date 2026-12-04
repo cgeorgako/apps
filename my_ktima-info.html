@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>my_ktima — Δυνατότητες</title>
+<meta name="description" content="Το my_ktima εντοπίζει γεωτεμάχια του Κτηματολογίου, δείχνει ζώνες προστασίας και πολεοδομικά στοιχεία και εξάγει DXF σε ΕΓΣΑ87. Προσφορά προς τα μέλη ΤΕΕ Ηλείας.">
+<style>
+  :root{
+    --bg:#0d1117; --surface:#141a22; --surface-2:#1a222d; --border:#263040;
+    --text:#e6edf3; --muted:#9aa7b8; --orange:#ff9a3c; --orange-dim:#c76d17; --teal:#2dd4bf;
+    --sans:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,Consolas,'Courier New',monospace;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;}
+  a{color:var(--teal);}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px;}
+  :focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:4px;}
+
+  /* ── Hero ── */
+  .hero{
+    border-bottom:1px solid var(--border);
+    background:
+      linear-gradient(rgba(13,17,23,.78),rgba(13,17,23,.96)),
+      repeating-linear-gradient(0deg,transparent 0 39px,rgba(45,212,191,.07) 39px 40px),
+      repeating-linear-gradient(90deg,transparent 0 39px,rgba(45,212,191,.07) 39px 40px);
+    padding:56px 0 48px;
+  }
+  .brand{font-family:var(--mono);font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin:0 0 14px;}
+  h1{margin:0 0 14px;font-size:clamp(2.3rem,7vw,3.8rem);line-height:1.05;letter-spacing:-.02em;}
+  h1 span{color:var(--orange);}
+  .lead{max-width:640px;margin:0 0 26px;font-size:1.15rem;color:#c5cfdb;}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:26px;}
+  .btn{display:inline-block;background:var(--orange);color:#1a1004;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px;border:0;}
+  .btn:hover{background:#ffb066;}
+  .note{color:var(--muted);font-size:.92rem;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none;}
+  .chips li{font-family:var(--mono);font-size:.78rem;color:var(--teal);border:1px solid rgba(45,212,191,.35);border-radius:999px;padding:4px 12px;background:rgba(45,212,191,.06);}
+
+  /* ── Ενότητες ── */
+  section{padding:44px 0 8px;}
+  h2{margin:0 0 6px;font-size:1.55rem;letter-spacing:-.01em;}
+  h2 .tag{font-family:var(--mono);font-size:.75rem;color:var(--orange);letter-spacing:.12em;display:block;margin-bottom:4px;text-transform:uppercase;}
+  .sub{margin:0 0 22px;color:var(--muted);}
+
+  /* Τρία βήματα */
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:0;padding:0;list-style:none;counter-reset:s;}
+  .steps li{counter-increment:s;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 18px 16px;position:relative;}
+  .steps li::before{content:counter(s);font-family:var(--mono);font-weight:700;color:#1a1004;background:var(--orange);width:28px;height:28px;border-radius:8px;display:grid;place-items:center;margin-bottom:10px;}
+  .steps strong{display:block;margin-bottom:4px;font-size:1.05rem;}
+  .steps span{color:var(--muted);font-size:.95rem;}
+
+  /* Κάρτες δυνατοτήτων */
+  /* 6 στήλες: οι 6 πρώτες κάρτες πιάνουν από 2, οι 2 τελευταίες από 3 — χωρίς κενό στην τελευταία σειρά */
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;}
+  .grid .card{grid-column:span 2;}
+  .grid .card:nth-child(n+7){grid-column:span 3;}
+  @media (max-width:899px){
+    .grid{grid-template-columns:repeat(2,1fr);}
+    .grid .card,.grid .card:nth-child(n+7){grid-column:span 1;}
+  }
+  @media (max-width:600px){ .grid{grid-template-columns:1fr;} }
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;}
+  .card:hover{border-color:var(--orange-dim);}
+  .ico{width:42px;height:42px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;font-size:1.3rem;margin-bottom:12px;}
+  .card h3{margin:0 0 8px;font-size:1.12rem;}
+  .card ul{margin:0;padding-left:18px;color:#c5cfdb;font-size:.96rem;}
+  .card li{margin:3px 0;}
+  .card li::marker{color:var(--orange);}
+  code,.k{font-family:var(--mono);font-size:.86em;background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;color:var(--teal);white-space:nowrap;}
+
+  /* Πλαίσιο γεωτεμαχίου (σχηματική απεικόνιση) */
+  .popup{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:520px;}
+  .popup .row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--border);padding:7px 0;font-size:.95rem;}
+  .popup .row span{color:var(--muted);}
+  .popup .big{font-family:var(--mono);font-size:1.15rem;color:var(--orange);margin:0 0 6px;font-weight:600;}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;}
+  .btns span{font-size:.82rem;border:1px solid var(--border);background:var(--surface-2);border-radius:8px;padding:5px 10px;}
+  .split{display:grid;grid-template-columns:1fr;gap:22px;align-items:start;}
+  @media (min-width:860px){ .split{grid-template-columns:1.05fr 1fr;} }
+
+  /* Πηγές & σημειώσεις */
+  .sources{display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:0;list-style:none;}
+  .sources li{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:8px 14px;font-size:.93rem;color:#c5cfdb;}
+  .warn{border:1px solid rgba(255,154,60,.45);background:rgba(255,154,60,.07);border-radius:14px;padding:18px 20px;}
+  .warn h3{margin:0 0 8px;font-size:1.05rem;color:var(--orange);}
+  .warn ul{margin:0;padding-left:18px;color:#d3dbe6;font-size:.96rem;}
+  .warn li{margin:4px 0;}
+
+  footer{margin-top:52px;border-top:1px solid var(--border);padding:24px 0 36px;color:var(--muted);font-size:.9rem;text-align:center;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="brand">Εργαλείο για μηχανικούς</p>
+    <h1>my<span>_</span>ktima</h1>
+    <p class="lead">Εντόπισε ένα ακίνητο και δες στον ίδιο χάρτη το περίγραμμα, τις ζώνες προστασίας και τα πολεοδομικά στοιχεία του. Κατέβασε το αποτέλεσμα ως DXF σε ΕΓΣΑ87.</p>
+    <div class="cta-row">
+      <a class="btn" href="https://tee-n-ilias.github.io/my_ktima/" target="_blank" rel="noopener noreferrer">Άνοιγμα εφαρμογής ↗</a>
+      <span class="note">Η πρόσβαση γίνεται με κωδικό που παρέχεται από τον διαχειριστή.</span>
+    </div>
+    <ul class="chips">
+      <li>Χωρίς εγκατάσταση</li>
+      <li>Υπολογιστής · tablet · κινητό</li>
+      <li>Συντεταγμένες ΕΓΣΑ87</li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section aria-labelledby="h-steps">
+    <h2 id="h-steps"><span class="tag">Σε τρία βήματα</span>Πώς δουλεύει</h2>
+    <p class="sub">Από τον αριθμό ΚΑΕΚ στο αρχείο για το CAD, χωρίς να ανοίξεις άλλη εφαρμογή.</p>
+    <ol class="steps">
+      <li><strong>Βρες το ακίνητο</strong><span>Με ΚΑΕΚ, με συντεταγμένες Χ,Υ ή με κλικ πάνω στον χάρτη.</span></li>
+      <li><strong>Δες τα στοιχεία</strong><span>Εμβαδόν, διοικητική υπαγωγή και ζώνες που το αφορούν, στο ίδιο πλαίσιο.</span></li>
+      <li><strong>Πάρε το αποτέλεσμα</strong><span>DXF, πολεοδομική αναφορά για εκτύπωση ή εικόνα του χάρτη.</span></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="h-feat">
+    <h2 id="h-feat"><span class="tag">Δυνατότητες</span>Τι μπορείς να κάνεις</h2>
+    <p class="sub">Οι οκτώ βασικές λειτουργίες.</p>
+    <div class="grid">
+
+      <article class="card">
+        <div class="ico" aria-hidden="true">🎯</div>
+        <h3>Εντοπισμός γεωτεμαχίου</h3>
+        <ul>
+          <li>Αριθμός <b>ΚΑΕΚ</b> 12 ψηφίων</li>
+          <li>Κοινόχρηστες εκτάσεις: ο 10ψήφιος κωδικός συμπληρώνεται μόνος του σε μορφή <code>12345ΕΚ67890</code></li>
+          <li>Συντεταγμένες <b>Χ,Υ</b> σε ΕΓΣΑ87</li>
+          <li>Κλικ στον χάρτη ή <b>«Η θέση μου»</b> με GPS</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ico" aria-hidden="true">📋</div>
+        <h3>Στοιχεία γεωτεμαχίου</h3>
+        <ul>
+          <li>Περίγραμμα στον χάρτη και εμβαδόν Κτηματολογίου</li>
+          <li>Δήμος, Δημοτική Ενότητα και Κοινότητα</li>
+          <li>Έως <b>20 γεωτεμάχια</b> ταυτόχρονα σε λίστα</li>
+          <li>Αντιγραφή ΚΑΕΚ και άνοιγμα στο Κτηματολόγιο ή στο Google Maps</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ico" aria-hidden="true">🌲</div>
+        <h3>Ζώνες και περιορισμοί</h3>
+        <ul>
+          <li><b>Δασικός χάρτης</b> με τον χαρακτηρισμό κάθε πολυγώνου</li>
+          <li><b>Natura 2000</b> (SCI και SPA)</li>
+          <li><b>Αρχαιολογικές ζώνες προστασίας</b></li>
+          <li>Ζώνες αντικειμενικών αξιών ως εικόνα</li>
+          <li>Η πληροφορία της ζώνης εμφανίζεται μέσα στο πλαίσιο του ΚΑΕΚ</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ico" aria-hidden="true">🧭</div>
+        <h3>Πολεοδομικά στοιχεία</h3>
+        <ul>
+          <li>Άντληση από την πλατφόρμα <b>ΤΕΕ SDI</b>: χρήσεις γης, ρυμοτομικό, οικισμός ή σχέδιο, ΖΟΕ, ΦΕΚ</li>
+          <li>Ένδειξη όταν το ΚΑΕΚ είναι <b>εξ ολοκλήρου εντός αρχαιολογικής ζώνης</b></li>
+          <li>Προειδοποίηση για <b>οριακό εντός-εκτός σχεδίου/οικισμού</b></li>
+          <li>Εκτύπωση σε PDF ή αντιγραφή της αναφοράς</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ico" aria-hidden="true">📐</div>
+        <h3>Εξαγωγή DXF</h3>
+        <ul>
+          <li>Περιγράμματα επιλεγμένων ΚΑΕΚ σε <b>ένα αρχείο</b></li>
+          <li>Δασικά πολύγωνα, ζώνες Natura και αρχαιολογικές ζώνες, ξεχωριστά αρχεία</li>
+          <li>Κλειστές polylines σε <b>ΕΓΣΑ87 χωρίς εναλλαγή αξόνων</b></li>
+          <li>Layer ανά θέμα και προαιρετική μετάθεση ΔΧ/ΔΥ</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ico" aria-hidden="true">🔍</div>
+        <h3>Έλεγχος ανοχής εμβαδού</h3>
+        <ul>
+          <li>Φόρτωσε DXF με layers <code>TOPO_PROP</code> και <code>PST_KAEK</code></li>
+          <li>Έλεγχος κατά <b>ΟΚΧΕ 461/03</b>: αστικός (Uo = 0,50 μ.) ή εξωαστικός χώρος (Uo = 2,00 μ.)</li>
+          <li>Προτείνει αυτόματα αστικό ή εξωαστικό από τα πολεοδομικά στοιχεία</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ico" aria-hidden="true">📏</div>
+        <h3>Εργαλεία χάρτη</h3>
+        <ul>
+          <li>Μέτρηση απόστασης και εμβαδομέτρηση πάνω στον χάρτη</li>
+          <li>Αντιγραφή ή λήψη <b>εικόνας του χάρτη</b> με τα επιλεγμένα ΚΑΕΚ</li>
+          <li>Φόρτωση δικού σου DXF για απεικόνιση στον χάρτη</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="ico" aria-hidden="true">🛰️</div>
+        <h3>Υπόβαθρα</h3>
+        <ul>
+          <li>Δορυφορική εικόνα Esri και Google Earth</li>
+          <li>Χάρτης OpenStreetMap</li>
+          <li>Ετικέτες οδών και οικισμών πάνω από τον δορυφόρο</li>
+        </ul>
+      </article>
+
+    </div>
+  </section>
+
+  <section aria-labelledby="h-popup">
+    <h2 id="h-popup"><span class="tag">Στο πεδίο</span>Ένα πλαίσιο, όλες οι ενέργειες</h2>
+    <p class="sub">Κάθε επιλεγμένο γεωτεμάχιο ανοίγει ένα πλαίσιο πάνω στον χάρτη. Ο χάρτης μετακινείται ώστε να φαίνεται ολόκληρο χωρίς να καλύπτει το περίγραμμα.</p>
+    <div class="split">
+      <div class="popup" role="img" aria-label="Σχηματική απεικόνιση του πλαισίου γεωτεμαχίου">
+        <p class="big">ΚΑΕΚ · 12 χαρακτήρες</p>
+        <div class="row"><span>Εμβαδόν</span><b>~ τ.μ. από το Κτηματολόγιο</b></div>
+        <div class="row"><span>Δήμος</span><b>από ΤΕΕ SDI</b></div>
+        <div class="row"><span>Δημοτική Ενότητα</span><b>από ΤΕΕ SDI</b></div>
+        <div class="row"><span>Ζώνες</span><b>όσες είναι ενεργές</b></div>
+        <div class="btns" aria-hidden="true">
+          <span>📋 ΚΑΕΚ</span><span>📐 DXF</span><span>🏛️ Κτηματολόγιο</span><span>🧭 Πολεοδομικά</span>
+          <span>📍 Maps</span><span>🌲 Δασικά</span><span>🔵 Natura</span><span>🏺 Αρχ.ζώνες</span>
+        </div>
+      </div>
+      <div>
+        <p>Με ένα κλικ από το ίδιο πλαίσιο μπορείς να:</p>
+        <ul>
+          <li>αντιγράψεις τον ΚΑΕΚ</li>
+          <li>κατεβάσεις το DXF του γεωτεμαχίου</li>
+          <li>ανοίξεις τα στοιχεία στο Κτηματολόγιο</li>
+          <li>τρέξεις την άντληση πολεοδομικών στοιχείων</li>
+          <li>κατεβάσεις τα DXF δασικών, Natura και αρχαιολογικών ζωνών</li>
+        </ul>
+        <p class="note">Το DXF της Natura παράγεται μόνο όταν το ΚΑΕΚ πράγματι τέμνει ή εμπίπτει σε ζώνη.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-src">
+    <h2 id="h-src"><span class="tag">Δεδομένα</span>Από πού προέρχονται</h2>
+    <p class="sub">Η εφαρμογή αντλεί ζωντανά από δημόσιες υπηρεσίες. Δεν κρατά δική της βάση.</p>
+    <ul class="sources">
+      <li>Ελληνικό Κτηματολόγιο</li>
+      <li>ΤΕΕ — Σύστημα Γεωχωρικών Πληροφοριών</li>
+      <li>ΕΛΣΤΑΤ (διοικητικά όρια)</li>
+      <li>ΑΑΔΕ (αντικειμενικές αξίες)</li>
+      <li>Esri · Google · OpenStreetMap (υπόβαθρα)</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-know">
+    <div class="warn">
+      <h3 id="h-know">Καλό είναι να ξέρεις</h3>
+      <ul>
+        <li>Τα στοιχεία είναι <b>ενδεικτικά</b>. Η επίσημη πολεοδομική πληροφορία επιβεβαιώνεται από την αρμόδια Υπηρεσία Δόμησης.</li>
+        <li>Απαιτείται <b>σύνδεση στο internet</b>. Αν μια δημόσια υπηρεσία δεν απαντά, η εφαρμογή το γράφει καθαρά αντί να δείξει κενό αποτέλεσμα.</li>
+        <li>Τα αρχεία DXF που φορτώνεις διαβάζονται <b>τοπικά στον browser</b> και δεν ανεβαίνουν πουθενά.</li>
+        <li>Η λίστα των επιλεγμένων γεωτεμαχίων δεν αποθηκεύεται. Μετά από ανανέωση της σελίδας ξαναεπιλέγεις.</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">© Χρήστος Γεωργακόπουλος · Προσφορά προς τα μέλη ΤΕΕ Ηλείας · 2026</div>
+</footer>
+
+</body>
+</html>
