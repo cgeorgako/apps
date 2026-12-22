@@ -1490,6 +1490,11 @@ $('xyConvertBtn').addEventListener('click', ()=>{
 let mapObj=null, mapInited=false, parcelsLayer=null, highlightsLayer=null, parcelsAbort=null, dxfLayer=null;
 let forestLayer=null, naturaLayer=null, forestOn=false, naturaOn=false, forestAbort={c:null}, naturaAbort={c:null};
 let archZonesLayer=null, archZonesOn=false, archZonesAbort={c:null};
+/* Σημεία Υδροληψίας ΕΜΣΥ (ΥΠΕΝ). Το lmt.ypeka.gr δίνει μόνο http, οπότε η άντληση γίνεται μέσω
+   του δικού μας ενδιάμεσου (apps-script/emsy-proxy.gs). Κενό URL → το layer δεν εμφανίζεται. */
+const EMSY_PROXY_URL='';
+const EMSY_MINZOOM=15;
+let emsyLayer=null, emsyOn=false, emsyAbort={c:null};
 const FOREST_MINZOOM=14, NATURA_MINZOOM=10, ARCHZONES_MINZOOM=12;
 let measureLayer=null, measureMode=false, measurePts=[], measureClickTimer=null;
 let areaMode=false, areaPts=[], areaClickTimer=null;
@@ -1534,24 +1539,28 @@ function initMap(){
   forestLayer=L.layerGroup();
   naturaLayer=L.layerGroup();
   archZonesLayer=L.layerGroup();
+  emsyLayer=L.layerGroup();
   L.control.layers(
     {'Δορυφορικό':sat,'Google Earth':gsat,'Χάρτης (OSM)':osm},
-    {'Ετικέτες (οδοί/οικισμοί)':labels, '🏺 Αρχαιολογικές Ζώνες':archZonesLayer, '🌲 Δασικός χάρτης':forestLayer, '🔵 Natura 2000':naturaLayer, '💶 Ζώνες Αντικ. Αξιών':apaa},
+    {'Ετικέτες (οδοί/οικισμοί)':labels, '🏺 Αρχαιολογικές Ζώνες':archZonesLayer, '🌲 Δασικός χάρτης':forestLayer, '🔵 Natura 2000':naturaLayer, ...(EMSY_PROXY_URL?{'💧 Σημεία υδροληψίας (ΕΜΣΥ)':emsyLayer}:{}), '💶 Ζώνες Αντικ. Αξιών':apaa},
     {position:'topright'}
   ).addTo(mapObj);
   mapObj.on('overlayadd', e=>{
     if(e.layer===forestLayer){ forestOn=true;
       if(mapObj.getZoom()<FOREST_MINZOOM) showToast('🌲 Κάνε zoom (≥'+FOREST_MINZOOM+') για να εμφανιστεί ο δασικός χάρτης'); else loadForest(); }
     else if(e.layer===naturaLayer){ naturaOn=true; loadNatura(); }
+    else if(e.layer===emsyLayer){ emsyOn=true;
+      if(mapObj.getZoom()<EMSY_MINZOOM) showToast('💧 Κάνε zoom (≥'+EMSY_MINZOOM+') για τα σημεία υδροληψίας'); else loadEmsy(); }
     else if(e.layer===archZonesLayer){ archZonesOn=true;
       if(mapObj.getZoom()<ARCHZONES_MINZOOM) showToast('🏺 Κάνε zoom (≥'+ARCHZONES_MINZOOM+') για τις αρχαιολογικές ζώνες'); else loadArchZones(); }
   });
   mapObj.on('overlayremove', e=>{
     if(e.layer===forestLayer){ forestOn=false; if(forestAbort.c) forestAbort.c.abort(); forestLayer.clearLayers(); }
     else if(e.layer===naturaLayer){ naturaOn=false; if(naturaAbort.c) naturaAbort.c.abort(); naturaLayer.clearLayers(); }
+    else if(e.layer===emsyLayer){ emsyOn=false; if(emsyAbort.c) emsyAbort.c.abort(); emsyLayer.clearLayers(); }
     else if(e.layer===archZonesLayer){ archZonesOn=false; if(archZonesAbort.c) archZonesAbort.c.abort(); archZonesLayer.clearLayers(); }
   });
-  mapObj.on('moveend', ()=>{ if(forestOn) loadForest(); if(naturaOn) loadNatura(); if(archZonesOn) loadArchZones(); });
+  mapObj.on('moveend', ()=>{ if(forestOn) loadForest(); if(naturaOn) loadNatura(); if(archZonesOn) loadArchZones(); if(emsyOn) loadEmsy(); });
   // Στον OSM οι ετικέτες υπάρχουν ήδη → αφαίρεσέ τες· στον δορυφόρο πρόσθεσέ τες.
   mapObj.on('baselayerchange', e=>{
     const isOsm = /osm/i.test(e.name||'');
@@ -1690,6 +1699,51 @@ async function loadArchZones(){
       '<b>🏺 Αρχαιολογική Ζώνη Προστασίας</b>'+(a.NAME?('<br>Ονομασία: <b>'+escapeHtml(a.NAME)+'</b>'):'')
       +(a.OTA?('<br>Δήμος: '+escapeHtml(a.OTA)):'')+(a.FOREAS?('<br>Φορέας: '+escapeHtml(a.FOREAS)):''));
   }catch(e){}
+}
+
+/* ── Σημεία Υδροληψίας (ΕΜΣΥ) ── */
+const EMSY_ROWS=[['KWDIKOS_EMSY','Κωδικός ΕΜΣΥ'],['EIDOS_SY','Είδος'],['KATHESTWS_XRHSHS','Καθεστώς χρήσης'],
+  ['IDIOKTHSIAKO_KATHESTWS','Ιδιοκτησιακό καθεστώς'],['BATHOS_GEWTRHSHS','Βάθος (μ.)'],['STATHMI_HREMIAS','Στάθμη ηρεμίας (μ.)'],
+  ['DIAMETROS_SWLHNWSHS','Διάμετρος σωλήνωσης'],['MESH_PAROXH','Παροχή αντλίας (κ.μ./ώρα)'],['DHMOS_KALLIKRATH','Δήμος'],
+  ['KOINOTHTA','Κοινότητα'],['TOPWNYMIO','Τοπωνύμιο'],['YDATIKO_SYSTHMA','Υδατικό σύστημα'],['HMER_KATAXWRHSHS','Ημ. καταχώρισης']];
+function emsyValue(k,v){
+  if(k==='HMER_KATAXWRHSHS' && typeof v==='number') return new Date(v).toLocaleDateString('el-GR',{timeZone:'Europe/Athens'});
+  if(typeof v==='number') return v.toLocaleString('el-GR');
+  return String(v);
+}
+function emsyPopupHtml(pt){
+  const rows=EMSY_ROWS.filter(([k])=>pt.a[k]!==undefined && pt.a[k]!=='')
+    .map(([k,l])=>l+': <b>'+escapeHtml(emsyValue(k,pt.a[k]))+'</b>');
+  return '<b>💧 Σημείο υδροληψίας</b><br>'+rows.join('<br>')
+    +'<br>Χ='+pt.x.toFixed(2)+' · Υ='+pt.y.toFixed(2)+' (ΕΓΣΑ87)<br><small>Πηγή: ΥΠΕΝ — ΕΜΣΥ</small>';
+}
+let emsyWarned=false;
+async function loadEmsy(){
+  if(!mapObj||!emsyLayer||!EMSY_PROXY_URL) return;
+  if(mapObj.getZoom()<EMSY_MINZOOM){ emsyLayer.clearLayers(); return; }
+  const b=mapObj.getBounds();
+  if(emsyAbort.c) emsyAbort.c.abort();
+  emsyAbort.c=new AbortController();
+  try{
+    const res=await fetch(EMSY_PROXY_URL+'?w='+b.getWest().toFixed(5)+'&s='+b.getSouth().toFixed(5)
+      +'&e='+b.getEast().toFixed(5)+'&n='+b.getNorth().toFixed(5), {signal:emsyAbort.c.signal});
+    const data=await res.json();
+    if(!emsyOn) return;
+    if(data.error||!Array.isArray(data.points)) throw new Error(data.error||'άκυρη απάντηση');
+    emsyWarned=false;
+    emsyLayer.clearLayers();
+    for(const pt of data.points){
+      const w=egsa87ToWgs84(pt.x,pt.y);
+      L.circleMarker([w.lat,w.lon], {radius:6, color:'#ffffff', weight:1.5, fillColor:'#0091ea', fillOpacity:0.95, bubblingMouseEvents:false})
+        .bindPopup(emsyPopupHtml(pt), {autoPan:false, maxWidth:300})
+        .addTo(emsyLayer);
+    }
+    if(data.truncated) showToast('💧 Πολλά σημεία — κάνε zoom για να εμφανιστούν όλα');
+  }catch(err){
+    if(err && err.name==='AbortError') return;
+    console.error(err);
+    if(!emsyWarned){ emsyWarned=true; showToast('💧 Δεν φορτώθηκαν τα σημεία υδροληψίας (ΕΜΣΥ)'); }
+  }
 }
 
 /* Σχεδίαση όλων των επιλεγμένων: κόκκινο περίγραμμα + κόκκινος κύκλος όταν
@@ -2023,6 +2077,8 @@ function buildMapCanvas(){
   if(archZonesOn && archZonesLayer) drawVectorLayer(ctx, archZonesLayer);
   if(forestOn && forestLayer) drawVectorLayer(ctx, forestLayer);
   if(naturaOn && naturaLayer) drawVectorLayer(ctx, naturaLayer);
+  if(emsyOn && emsyLayer) emsyLayer.eachLayer(m=>{ const q=mapObj.latLngToContainerPoint(m.getLatLng());
+    ctx.beginPath(); ctx.arc(q.x,q.y,6,0,Math.PI*2); ctx.fillStyle='#0091ea'; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle='#ffffff'; ctx.stroke(); });
 
   // 3) Επιλεγμένα ΚΑΕΚ (ίδια χρώματα με τον χάρτη)
   for(const rec of selected){
