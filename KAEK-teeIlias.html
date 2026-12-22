@@ -1492,7 +1492,7 @@ let forestLayer=null, naturaLayer=null, forestOn=false, naturaOn=false, forestAb
 let archZonesLayer=null, archZonesOn=false, archZonesAbort={c:null};
 /* Σημεία Υδροληψίας ΕΜΣΥ (ΥΠΕΝ). Το lmt.ypeka.gr δίνει μόνο http, οπότε η άντληση γίνεται μέσω
    του δικού μας ενδιάμεσου (apps-script/emsy-proxy.gs). Κενό URL → το layer δεν εμφανίζεται. */
-const EMSY_PROXY_URL='';
+const EMSY_PROXY_URL='https://script.google.com/macros/s/AKfycbzqoqrAsCv-dmlpuruknqkvofi_DG8Jx5V11Mu7xyBeTdN1Drp2rRIyOX0nMY7oqCs/exec';
 const EMSY_MINZOOM=15;
 let emsyLayer=null, emsyOn=false, emsyAbort={c:null};
 const FOREST_MINZOOM=14, NATURA_MINZOOM=10, ARCHZONES_MINZOOM=12;
