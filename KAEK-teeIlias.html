@@ -412,14 +412,9 @@
     </div>
 <!--@/SYN-->
 
-    <details class="adv">
-      <summary>Επιλογές DXF (διόρθωση / shift)</summary>
-      <div class="grid2">
-        <div><label for="dx">ΔΧ (m)</label><input type="number" id="dx" value="0.0006" step="0.0001"></div>
-        <div><label for="dy">ΔΥ (m)</label><input type="number" id="dy" value="0.0011" step="0.0001"></div>
-      </div>
-      <div class="hint" style="margin-top:0.5rem;">Εξάγεται <b>μόνο το διορθωμένο</b> περίγραμμα (shift): κλειστή polyline στο layer «PST_KAEK_&lt;κωδικός&gt;» με μετάθεση ΔΧ/ΔΥ + ΚΑΕΚ ως κείμενο, σε ΕΓΣΑ87. Το αδιόρθωτο GIS δεν συμπεριλαμβάνεται. Την <b>ίδια μετάθεση ΔΧ/ΔΥ</b> παίρνουν και τα πολύγωνα του δασικού χάρτη (layer «DASIKOS_XARTHS»).</div>
-    </details>
+    <!-- Η διόρθωση shift του DXF εφαρμόζεται αυτόματα (κρυφά πεδία, χωρίς ρύθμιση από τον χρήστη) -->
+    <input type="hidden" id="dx" value="0.0006">
+    <input type="hidden" id="dy" value="0.0011">
 
 
   </div>
@@ -699,7 +694,7 @@ function writePolyline(vertices, layer, ox, oy){
   for(let i=0;i<vertices.length;i++){ out+="  0\nVERTEX\n  8\n"+layer+"\n 10\n"+fmt(vertices[i][0]+ox)+"\n 20\n"+fmt(vertices[i][1]+oy)+"\n 30\n0.0\n"; }
   out+="  0\nSEQEND\n"; return out;
 }
-/* Μετάθεση (διόρθωση) ΔΧ/ΔΥ από τις «Επιλογές DXF». Κοινή για τα περιγράμματα ΚΑΕΚ και
+/* Μετάθεση (διόρθωση) ΔΧ/ΔΥ από τα κρυφά πεδία #dx/#dy. Κοινή για τα περιγράμματα ΚΑΕΚ και
    τα δασικά πολύγωνα, ώστε και τα δύο να εξάγονται με την ίδια διόρθωση. */
 function getDxfShift(){
   const dx=parseFloat($('dx').value), dy=parseFloat($('dy').value);
@@ -2544,7 +2539,6 @@ function renderSummary(hits){
   const noArtMsg=noArt?(hasForestMap(hits)?MSG_EKTOS:((arch||zoe)?'':MSG_800)):'';
   const mkRow=(label,valCell,srcCell,fekCell)=>`<tr><td class="sum-par">${label}</td>`
     +`<td data-th="Τιμή">${valCell}</td>`
-    +`<td class="sum-srccol" data-th="Πηγή (layer)">${srcCell}</td>`
     +`<td class="sum-fek" data-th="ΦΕΚ">${fekCell}</td></tr>`;
   let anyFound=false, rows='';
   for(const [key,label] of defs){
@@ -2622,7 +2616,7 @@ function renderSummary(hits){
     ? 'Αυτόματη σύνοψη από τα θεματικά επίπεδα (με προτεραιότητα στα 17, 18, 20, 26 — σημ. <span class="sum-star">★</span>). Επιβεβαίωσε πάντα την τιμή και το ΦΕΚ στα αναλυτικά στοιχεία πιο κάτω και στην αρμόδια Υ.ΔΟΜ.'
     : 'Δεν ήταν δυνατή η αυτόματη εξαγωγή των βασικών όρων δόμησης από τα πεδία των επιπέδων. Δες τα αναλυτικά θεματικά επίπεδα πιο κάτω και την επίσημη πλατφόρμα ΤΕΕ.';
   return `<div class="catsec"><div class="cat-head" style="border-color:var(--gold)"><span class="dot" style="background:var(--gold)"></span>📋 Σύνοψη Όρων Δόμησης<span class="count">auto</span></div>`
-    +`<div class="sum-wrap"><table class="summary"><thead><tr><th>Παράμετρος</th><th>Τιμή</th><th>Πηγή (layer)</th><th>ΦΕΚ</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    +`<div class="sum-wrap"><table class="summary"><thead><tr><th>Παράμετρος</th><th>Τιμή</th><th>ΦΕΚ</th></tr></thead><tbody>${rows}</tbody></table></div>`
     +`<div class="sum-note">${note}</div></div>`;
 }
 function summaryText(hits){
