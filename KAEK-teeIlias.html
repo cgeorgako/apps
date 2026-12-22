@@ -418,7 +418,7 @@
         <div><label for="dx">ΔΧ (m)</label><input type="number" id="dx" value="0.0006" step="0.0001"></div>
         <div><label for="dy">ΔΥ (m)</label><input type="number" id="dy" value="0.0011" step="0.0001"></div>
       </div>
-      <div class="hint" style="margin-top:0.5rem;">Εξάγεται <b>μόνο το διορθωμένο</b> περίγραμμα (shift): κλειστή polyline στο layer «PST_KAEK_&lt;κωδικός&gt;» με μετάθεση ΔΧ/ΔΥ + ΚΑΕΚ ως κείμενο, σε ΕΓΣΑ87. Το αδιόρθωτο GIS δεν συμπεριλαμβάνεται.</div>
+      <div class="hint" style="margin-top:0.5rem;">Εξάγεται <b>μόνο το διορθωμένο</b> περίγραμμα (shift): κλειστή polyline στο layer «PST_KAEK_&lt;κωδικός&gt;» με μετάθεση ΔΧ/ΔΥ + ΚΑΕΚ ως κείμενο, σε ΕΓΣΑ87. Το αδιόρθωτο GIS δεν συμπεριλαμβάνεται. Την <b>ίδια μετάθεση ΔΧ/ΔΥ</b> παίρνουν και τα πολύγωνα του δασικού χάρτη (layer «DASIKOS_XARTHS»).</div>
     </details>
 
 
@@ -699,13 +699,19 @@ function writePolyline(vertices, layer, ox, oy){
   for(let i=0;i<vertices.length;i++){ out+="  0\nVERTEX\n  8\n"+layer+"\n 10\n"+fmt(vertices[i][0]+ox)+"\n 20\n"+fmt(vertices[i][1]+oy)+"\n 30\n0.0\n"; }
   out+="  0\nSEQEND\n"; return out;
 }
+/* Μετάθεση (διόρθωση) ΔΧ/ΔΥ από τις «Επιλογές DXF». Κοινή για τα περιγράμματα ΚΑΕΚ και
+   τα δασικά πολύγωνα, ώστε και τα δύο να εξάγονται με την ίδια διόρθωση. */
+function getDxfShift(){
+  const dx=parseFloat($('dx').value), dy=parseFloat($('dy').value);
+  return { dx: isFinite(dx)?dx:0, dy: isFinite(dy)?dy:0 };
+}
 function writeText(cx,cy,layer,txt,h){ return "  0\nTEXT\n  8\n"+layer+"\n 10\n"+fmt(cx)+"\n 20\n"+fmt(cy)+"\n 40\n"+fmt(h)+"\n  1\n"+txt+"\n 72\n4\n 11\n"+fmt(cx)+"\n 21\n"+fmt(cy)+"\n"; }
 
 /* DXF (batch) από τη γεωμετρία GIS με διόρθωση/μετάθεση (shift) — μόνο το διορθωμένο */
 function downloadDxf(list){
   const recs=list.filter(r=>r.ringsEGSA && r.ringsEGSA.length);
   if(!recs.length){ showToast('Δεν υπάρχει γεωμετρία GIS για DXF'); return; }
-  const dx=parseFloat($('dx').value)||0, dy=parseFloat($('dy').value)||0;
+  const {dx,dy}=getDxfShift();
   let dxf="  0\nSECTION\n  2\nENTITIES\n";
   for(const rec of recs){
     const kaek=kaekAscii(rec.kaek); let sumX=0,sumY=0,cnt=0;   // ASCII για layers/κείμενο DXF
@@ -768,7 +774,7 @@ function dxfToCp1253Bytes(s){
   }
   return out;
 }
-function buildForestDxf(features){
+function buildForestDxf(features, dx=0, dy=0){
   // HEADER με δήλωση codepage (ελληνικά) + AC1009 (R12)
   let dxf="  0\nSECTION\n  2\nHEADER\n  9\n$ACADVER\n  1\nAC1009\n  9\n$DWGCODEPAGE\n  3\nANSI_1253\n  0\nENDSEC\n";
   dxf+="  0\nSECTION\n  2\nENTITIES\n";
@@ -778,13 +784,13 @@ function buildForestDxf(features){
     let big=null, bigA=-1;
     for(const ring of g.rings){
       if(!ring||ring.length<3) continue;
-      dxf+=writePolyline(ring, "DASIKOS_XARTHS", 0, 0);   // κλειστή polyline σε ΕΓΣΑ87 (1:1)
+      dxf+=writePolyline(ring, "DASIKOS_XARTHS", dx, dy);   // κλειστή polyline σε ΕΓΣΑ87 (1:1) + ίδια διόρθωση ΔΧ/ΔΥ με το ΚΑΕΚ
       const a=polyArea(ring); if(a>bigA){ bigA=a; big=ring; }
     }
     if(big && code){
       const [cx,cy]=ringCentroid(big);
       const h=Math.max(3, Math.sqrt(bigA)/20);
-      dxf+=writeText(cx, cy, "DASIKOS_XARTHS_TEXT", code, h);
+      dxf+=writeText(cx+dx, cy+dy, "DASIKOS_XARTHS_TEXT", code, h);
     }
   }
   dxf+="  0\nENDSEC\n  0\nEOF\n";
@@ -797,7 +803,8 @@ async function downloadForestDxfFor(list, btn){
   try{
     const feats=await fetchForestEgsa(recs, 50); // ~50m buffer γύρω από τα επιλεγμένα
     if(!feats.length){ showToast('Δεν βρέθηκαν δασικά πολύγωνα στην περιοχή'); return; }
-    const dxf=buildForestDxf(feats);
+    const {dx,dy}=getDxfShift();
+    const dxf=buildForestDxf(feats, dx, dy);
     const first=kaekAscii(recs[0].kaek), name='DASIKA_'+first+(recs.length>1?('_syn'+(recs.length-1)):'')+'.dxf';
     const blob=new Blob([dxfToCp1253Bytes(dxf)],{type:'application/dxf'}); // bytes CP1253 (ελληνικά)
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
