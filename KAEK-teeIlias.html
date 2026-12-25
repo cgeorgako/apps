@@ -1715,7 +1715,7 @@ async function loadViewportParcels(){
     const data=await readArcgis(await fetch(url,{signal:parcelsAbort.signal}));
     parcelsErrShown=false;
     parcelsLayer.clearLayers();
-    (data.features||[]).forEach(f=>{ if(!f.geometry||!f.geometry.rings) return; L.polygon(f.geometry.rings.map(r=>r.map(p=>[p[1],p[0]])),PARCEL_STYLE).addTo(parcelsLayer); });
+    (data.features||[]).forEach(f=>{ if(!f.geometry||!f.geometry.rings) return; L.polygon(f.geometry.rings.map(r=>r.map(p=>[p[1],p[0]])),PARCEL_STYLE).addTo(parcelsLayer).bringToBack(); });   // πίσω, ώστε να μην καλύπτουν το επιλεγμένο ΚΑΕΚ
   }catch(err){
     if(err && err.name==='AbortError') return;          // κανονική ακύρωση παλαιότερου αιτήματος
     console.error(err);
