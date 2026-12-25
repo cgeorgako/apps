@@ -10,6 +10,7 @@
 /* Πριν από το CSS, ώστε να μη «αναβοσβήνει» το light όταν έχει επιλεγεί dark */
 try{ if(localStorage.getItem('kaek_theme')==='dark'){ document.documentElement.dataset.theme='dark'; document.querySelector('meta[name="theme-color"]').content='#0f1115'; } }catch(e){}
 </script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iIzE5MWMyMiIvPjxwYXRoIGQ9Ik0yNTYgNDU2QzIxNiAzOTIgMTA4IDMwNiAxMDggMjA0YTE0OCAxNDggMCAwIDEgMjk2IDBjMCAxMDItMTA4IDE4OC0xNDggMjUyWiIgZmlsbD0iI2U5YmQzYSIvPjxwYXRoIGQ9Ik0xNzQgMTQyTDMzOCAxMjJMMzI4IDI5MEwxODggMjc4WiIgZmlsbD0iIzE5MWMyMiIgc3Ryb2tlPSIjMTkxYzIyIiBzdHJva2Utd2lkdGg9IjIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTE3NCAxNDJMMjQ2IDEzM0wyNDAgMjgyTDE4OCAyNzhaIiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTI2MiAxMzFMMzM4IDEyMkwzMzQgMTk0TDI1OSAyMDBaIiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTI1OCAyMTZMMzMzIDIxMEwzMjggMjkwTDI1NSAyODRaIiBmaWxsPSIjZTliZDNhIi8+PC9zdmc+">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -59,7 +60,9 @@ try{ if(localStorage.getItem('kaek_theme')==='dark'){ document.documentElement.d
   .theme-btn{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:11px;border:1px solid var(--btn-border);background:var(--btn-bg);box-shadow:var(--btn-shadow);font-size:1.15rem;line-height:1;cursor:pointer;}
   .theme-btn:hover{border-color:var(--gold-dim);background:var(--btn-hover);}
   header .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);margin-bottom:0.4rem;}
-  header h1{font-size:1.35rem;font-weight:700;margin:0;letter-spacing:-0.01em;}
+  header h1{display:flex;align-items:center;justify-content:center;gap:0.6rem;font-size:1.35rem;font-weight:700;margin:0;letter-spacing:-0.01em;}
+  header h1 .logo{width:44px;height:44px;flex-shrink:0;}
+  header h1 i{font-style:normal;color:var(--gold-dim);}
   header p{color:var(--text-muted);font-size:0.85rem;margin:0.4rem 0 0;}
 
   .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem;margin-bottom:1.1rem;box-shadow:var(--card-shadow);}
@@ -318,7 +321,7 @@ try{ if(localStorage.getItem('kaek_theme')==='dark'){ document.documentElement.d
 
 <div class="wrap">
   <header>
-    <h1>my_ktima</h1>
+    <h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#191c22"/><path d="M256 456C216 392 108 306 108 204a148 148 0 0 1 296 0c0 102-108 188-148 252Z" fill="#e9bd3a"/><path d="M174 142L338 122L328 290L188 278Z" fill="#191c22" stroke="#191c22" stroke-width="22" stroke-linejoin="round"/><path d="M174 142L246 133L240 282L188 278Z" fill="#fff"/><path d="M262 131L338 122L334 194L259 200Z" fill="#fff"/><path d="M258 216L333 210L328 290L255 284Z" fill="#e9bd3a"/></svg><span>my<i>_</i>ktima</span></h1>
     <button id="themeBtn" class="theme-btn" type="button">🌙</button>
   </header>
 
