@@ -205,6 +205,9 @@ try{ if(localStorage.getItem('kaek_theme')==='dark'){ document.documentElement.d
   .leaflet-popup.parcel-popup a.leaflet-popup-close-button{color:var(--text-muted);}
   /* Στενός χάρτης (κινητό): όσο είναι ανοικτό το popup, κρύβονται ζουμ/layers που το κάλυπταν */
   @media (max-width:767px){
+    /* Κινητό: η γραμμή εργαλείων κάτω από τον χάρτη (και κάτω από την ένδειξη μέτρησης) */
+    #panelMap{display:flex;flex-direction:column;}
+    #panelMap .map-toolbar{order:1;margin:0.8rem 0 0;}
     #map.parcel-open .leaflet-top{display:none;}
   }
   .parcel-dialog .pd-kaek{font-family:'IBM Plex Mono',monospace;font-size:1rem;font-weight:700;color:var(--gold);word-break:break-all;margin-bottom:0.45rem;}
