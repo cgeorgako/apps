@@ -6,6 +6,10 @@
 <title>my_ktima</title>
 <meta name="description" content="Εντοπισμός ακινήτου στον χάρτη, εύρεση ΚΑΕΚ, εξαγωγή DXF περιγράμματος και άνοιγμα στοιχείων στο Κτηματολόγιο.">
 <meta name="theme-color" content="#f4f5f7">
+<script>
+/* Πριν από το CSS, ώστε να μη «αναβοσβήνει» το light όταν έχει επιλεγεί dark */
+try{ if(localStorage.getItem('kaek_theme')==='dark'){ document.documentElement.dataset.theme='dark'; document.querySelector('meta[name="theme-color"]').content='#0f1115'; } }catch(e){}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -19,6 +23,25 @@
     --text:#1d2430; --text-muted:#5d6675; --gold:#855f00; --gold-dim:#c9a227; --accent:#e9bd3a; --on-accent:#231a00;
     --green:#1f7a4d; --red:#b3362b; --blue:#4285F4; --orange:#e67e22; --radius:14px;
     --cyan:#0b7285; --purple:#6d3fd1;
+    --accent-hover:#dcae26; --field-bg:#ffffff; --placeholder:#8a93a1;
+    --btn-bg:#ffffff; --btn-border:#cfd5dd; --btn-hover:#fdf7e6; --btn-shadow:0 1px 2px rgba(16,24,40,0.06);
+    --card-shadow:0 1px 2px rgba(16,24,40,0.05),0 8px 24px rgba(16,24,40,0.06);
+    --pop-shadow:0 8px 28px rgba(16,24,40,0.22); --overlay:rgba(29,36,48,0.35);
+    --good-text:#17603d; --warn-text:#8f261d; --info-text:#075766; --info-btn:#e3f4f7; --info-btn-hover:#d0ebf0;
+    --err-bg:#fdecea; --err-text:#7c2018; --note-bg:#e8f5f8; --note-text:#0b4a57; --banner-bg:#fff6dc;
+  }
+  /* Dark θέμα — μόνο στην οθόνη: η εκτύπωση βγαίνει πάντα με τα light χρώματα */
+  @media screen{
+    :root[data-theme="dark"]{color-scheme:dark;
+      --bg:#0f1115; --surface:#191c22; --surface-2:#20242c; --border:#2b2f38;
+      --text:#e9e7e1; --text-muted:#8b8d97; --gold:#c9a227; --gold-dim:#8a701e; --accent:#c9a227; --on-accent:#1a1305;
+      --green:#3f8a63; --red:#c1554a; --cyan:#06b6d4; --purple:#8b5cf6;
+      --accent-hover:#ddb434; --field-bg:#20242c; --placeholder:#757983;
+      --btn-bg:#20242c; --btn-border:#2b2f38; --btn-hover:#262b34; --btn-shadow:none;
+      --card-shadow:none; --pop-shadow:0 6px 20px rgba(0,0,0,0.45); --overlay:rgba(0,0,0,0.62);
+      --good-text:#9fe3bf; --warn-text:#f0b0a8; --info-text:#8fe6f3; --info-btn:#123038; --info-btn-hover:#0e4451;
+      --err-bg:#2a1512; --err-text:#f0cfc9; --note-bg:#12202a; --note-text:#cfe9f0; --banner-bg:#2a2410;
+    }
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
@@ -32,12 +55,14 @@
   .wrap{width:100%;max-width:480px;}
   a{color:var(--gold);}
 
-  header{text-align:center;margin-bottom:1.4rem;}
+  header{position:relative;text-align:center;margin-bottom:1.4rem;}
+  .theme-btn{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:11px;border:1px solid var(--btn-border);background:var(--btn-bg);box-shadow:var(--btn-shadow);font-size:1.15rem;line-height:1;cursor:pointer;}
+  .theme-btn:hover{border-color:var(--gold-dim);background:var(--btn-hover);}
   header .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);margin-bottom:0.4rem;}
   header h1{font-size:1.35rem;font-weight:700;margin:0;letter-spacing:-0.01em;}
   header p{color:var(--text-muted);font-size:0.85rem;margin:0.4rem 0 0;}
 
-  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem;margin-bottom:1.1rem;box-shadow:0 1px 2px rgba(16,24,40,0.05),0 8px 24px rgba(16,24,40,0.06);}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem;margin-bottom:1.1rem;box-shadow:var(--card-shadow);}
 
   .tabs{display:flex;gap:0.4rem;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:0.3rem;margin-bottom:1.1rem;}
   .tab{flex:1;text-align:center;padding:0.6rem 0.4rem;border-radius:9px;font-size:0.85rem;font-weight:600;color:var(--text-muted);cursor:pointer;border:none;background:transparent;font-family:inherit;transition:background .15s,color .15s;}
@@ -46,10 +71,10 @@
   label{display:block;font-size:0.78rem;font-weight:600;color:var(--text-muted);margin-bottom:0.45rem;}
   .field{margin-bottom:1rem;} .field:last-child{margin-bottom:0;}
   input[type=text],input[type=number]{
-    width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;color:var(--text);
+    width:100%;background:var(--field-bg);border:1.5px solid var(--border);border-radius:10px;color:var(--text);
     font-family:'IBM Plex Mono',monospace;font-size:1.15rem;font-weight:500;letter-spacing:0.04em;padding:0.7rem 0.85rem;text-align:center;transition:border-color .15s;
   }
-  input::placeholder{color:#8a93a1;}
+  input::placeholder{color:var(--placeholder);}
   input:focus{outline:none;border-color:var(--gold);}
   input.valid{border-color:var(--green);} input.invalid{border-color:var(--red);}
   .xy-row{display:flex;gap:0.7rem;} .xy-row .field{flex:1;margin-bottom:0;}
@@ -61,10 +86,10 @@
   .actions{display:flex;gap:0.6rem;margin-top:1.2rem;flex-direction:column;}
   button.act{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:0.95rem;border:none;border-radius:11px;padding:0.85rem 1rem;cursor:pointer;transition:transform .08s,opacity .15s,background .15s;display:flex;align-items:center;justify-content:center;gap:0.5rem;}
   button.act:active{transform:scale(0.98);} button.act:disabled{opacity:0.4;cursor:not-allowed;}
-  .btn-primary{background:var(--accent);color:var(--on-accent);} .btn-primary:hover:not(:disabled){background:#dcae26;}
+  .btn-primary{background:var(--accent);color:var(--on-accent);} .btn-primary:hover:not(:disabled){background:var(--accent-hover);}
   .btn-maps{background:var(--blue);color:#fff;} .btn-maps:hover:not(:disabled){background:#5a95f5;}
   .btn-dxf{background:var(--orange);color:#1a1305;} .btn-dxf:hover:not(:disabled){background:#f18f3b;}
-  button.act.btn-secondary{background:var(--surface);color:var(--text);border:1px solid #cfd5dd;box-shadow:0 1px 2px rgba(16,24,40,0.06);} button.act.btn-secondary:hover{border-color:var(--gold-dim);background:#fdf7e6;}
+  button.act.btn-secondary{background:var(--btn-bg);color:var(--text);border:1px solid var(--btn-border);box-shadow:var(--btn-shadow);} button.act.btn-secondary:hover{border-color:var(--gold-dim);background:var(--btn-hover);}
   .btn-mini-row{display:flex;gap:0.6rem;} .btn-mini-row .act{flex:1;font-size:0.85rem;padding:0.65rem;}
 
   .spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,0.25);border-top-color:#1a1305;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;}
@@ -155,7 +180,7 @@
 
   .empty{text-align:center;color:var(--text-muted);font-size:0.82rem;padding:1.2rem 0.5rem;border:1px dashed var(--border);border-radius:10px;}
 
-  .toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%) translateY(160%);background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:0.65rem 1rem;border-radius:10px;font-size:0.82rem;transition:transform .25s;z-index:50;max-width:90vw;text-align:center;line-height:1.4;box-shadow:0 8px 24px rgba(16,24,40,0.18);}
+  .toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%) translateY(160%);background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:0.65rem 1rem;border-radius:10px;font-size:0.82rem;transition:transform .25s;z-index:50;max-width:90vw;text-align:center;line-height:1.4;box-shadow:var(--pop-shadow);}
   .toast.show{transform:translateX(-50%) translateY(0);}
   footer{margin-top:0.5rem;font-size:0.72rem;color:var(--text-muted);text-align:center;}
 
@@ -171,7 +196,7 @@
   .my-loc-pin svg{display:block;}
 
   /* ═══ Πλαίσιο διαλόγου γεωτεμαχίου (Leaflet popup) ═══ */
-  .leaflet-popup.parcel-popup .leaflet-popup-content-wrapper{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 28px rgba(16,24,40,0.22);}
+  .leaflet-popup.parcel-popup .leaflet-popup-content-wrapper{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:var(--pop-shadow);}
   .leaflet-popup.parcel-popup .leaflet-popup-content{margin:0.7rem 0.85rem;}
   .leaflet-popup.parcel-popup .leaflet-popup-tip{background:var(--surface);border:1px solid var(--border);}
   .leaflet-popup.parcel-popup a.leaflet-popup-close-button{color:var(--text-muted);}
@@ -197,7 +222,7 @@
   .parcel-dialog .pd-btn:hover{border-color:var(--gold-dim);color:var(--gold);}
 
   /* ═══ Διάλογος Ελέγχου Ανοχής ═══ */
-  .modal-overlay{position:fixed;inset:0;background:rgba(29,36,48,0.35);display:flex;align-items:center;justify-content:center;z-index:10000;padding:1rem;}
+  .modal-overlay{position:fixed;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:10000;padding:1rem;}
   .modal-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.3rem;max-width:430px;width:100%;}
   .modal-title{font-size:1rem;font-weight:700;margin-bottom:0.3rem;}
   .modal-sub{font-size:0.78rem;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;margin-bottom:0.95rem;word-break:break-all;min-height:1em;}
@@ -210,14 +235,14 @@
   .modal-note{font-size:0.74rem;color:var(--text-muted);margin-top:0.85rem;line-height:1.5;}
 
   /* ═══ Πολεοδομικά στοιχεία (ΤΕΕ SDI) ═══ */
-  .btn-pol{background:#e3f4f7;color:#075766;border:1px solid var(--cyan);}
-  .btn-pol:hover:not(:disabled){background:#d0ebf0;}
+  .btn-pol{background:var(--info-btn);color:var(--info-text);border:1px solid var(--cyan);}
+  .btn-pol:hover:not(:disabled){background:var(--info-btn-hover);}
   .verdict{display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.9rem;}
   .chip{font-size:0.78rem;font-weight:600;border-radius:999px;padding:0.32rem 0.7rem;border:1px solid var(--border);background:var(--surface-2);color:var(--text);display:inline-flex;align-items:center;gap:0.35rem;}
   .chip.on{border-color:var(--gold-dim);}
-  .chip.good{border-color:var(--green);color:#17603d;}
-  .chip.warn{border-color:var(--red);color:#8f261d;}
-  .chip.info{border-color:var(--cyan);color:#075766;}
+  .chip.good{border-color:var(--green);color:var(--good-text);}
+  .chip.warn{border-color:var(--red);color:var(--warn-text);}
+  .chip.info{border-color:var(--cyan);color:var(--info-text);}
   .pol-prog-bar{height:6px;background:var(--surface-2);border-radius:4px;overflow:hidden;border:1px solid var(--border);}
   .pol-prog-fill{height:100%;width:0;background:var(--accent);transition:width .25s;}
   .pol-prog-txt{font-size:0.76rem;color:var(--text-muted);margin-top:0.5rem;font-family:'IBM Plex Mono',monospace;}
@@ -270,13 +295,13 @@
     table.summary td:not(.sum-par):before{content:attr(data-th)" ";color:var(--text-muted);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.03em;display:block;margin-bottom:0.15rem;}
   }
   .alert{border-radius:10px;padding:0.8rem 0.9rem;font-size:0.82rem;line-height:1.5;margin-top:0.9rem;}
-  .alert.err{background:#fdecea;border:1px solid var(--red);color:#7c2018;}
-  .alert.info{background:#e8f5f8;border:1px solid var(--cyan);color:#0b4a57;}
+  .alert.err{background:var(--err-bg);border:1px solid var(--red);color:var(--err-text);}
+  .alert.info{background:var(--note-bg);border:1px solid var(--cyan);color:var(--note-text);}
   .alert b{color:inherit;}
   .diag{margin-top:1rem;}
   .diag table{width:100%;border-collapse:collapse;font-size:0.76rem;font-family:'IBM Plex Mono',monospace;}
   .diag td{padding:0.25rem 0.4rem;border-bottom:1px solid var(--border);vertical-align:top;}
-  .diag td.st-ok{color:#17603d;} .diag td.st-fail{color:#8f261d;} .diag td.st-empty{color:var(--text-muted);}
+  .diag td.st-ok{color:var(--good-text);} .diag td.st-fail{color:var(--warn-text);} .diag td.st-empty{color:var(--text-muted);}
   @media print{
     body.pol-print{background:#fff;color:#000;padding:0;}
     body.pol-print .wrap>*:not(#polCard){display:none!important;}
@@ -294,10 +319,11 @@
 <div class="wrap">
   <header>
     <h1>my_ktima</h1>
+    <button id="themeBtn" class="theme-btn" type="button">🌙</button>
   </header>
 
 <!--@SYN-->
-  <div id="synUpdateBanner" style="display:none;align-items:center;gap:0.6rem;flex-wrap:wrap;background:#fff6dc;border:1px solid #c9a227;color:#1d2430;border-radius:10px;padding:0.6rem 0.8rem;margin-bottom:0.8rem;font-size:0.85rem;">
+  <div id="synUpdateBanner" style="display:none;align-items:center;gap:0.6rem;flex-wrap:wrap;background:var(--banner-bg);border:1px solid var(--gold-dim);color:var(--text);border-radius:10px;padding:0.6rem 0.8rem;margin-bottom:0.8rem;font-size:0.85rem;">
     <span style="flex:1;min-width:160px;">🔔 Υπάρχει νεότερο <b>SYNOLIKO-12</b> στο repo.</span>
     <button id="synUpdateBtn" class="act btn-primary" type="button" style="flex:0 0 auto;padding:0.5rem 0.9rem;">Ανανέωση τώρα</button>
     <button id="synUpdateDismiss" class="act btn-secondary" type="button" style="flex:0 0 auto;padding:0.5rem 0.9rem;">Αργότερα</button>
@@ -339,7 +365,7 @@
       <button id="mapSaveImg" class="act btn-secondary" type="button" title="Λήψη αποσπάσματος χάρτη ως εικόνα PNG">🖼️ Λήψη εικόνας</button>
       <button id="mapDxfBtn" class="act btn-secondary" type="button" title="Φόρτωση DXF — απεικόνιση polylines του layer TOPO_PROP στον χάρτη">📂 Φόρτωση DXF</button>
       <button id="mapDxfClear" class="act btn-secondary" type="button" title="Καθαρισμός φορτωμένων polylines" style="display:none;">✖ Καθαρισμός DXF</button>
-      <button id="mapAnoxisBtn" class="act btn-secondary" type="button" title="Έλεγχος ανοχής εμβαδού (ΟΚΧΕ 461/03) για το φορτωμένο DXF" style="display:none;background:#e3f4f7;color:#075766;border:1px solid var(--cyan);">🔍 Έλεγχος ανοχής εμβαδού</button>
+      <button id="mapAnoxisBtn" class="act btn-secondary" type="button" title="Έλεγχος ανοχής εμβαδού (ΟΚΧΕ 461/03) για το φορτωμένο DXF" style="display:none;background:var(--info-btn);color:var(--info-text);border:1px solid var(--cyan);">🔍 Έλεγχος ανοχής εμβαδού</button>
       <button id="mapMeasureBtn" class="act btn-secondary" type="button" title="Μέτρηση απόστασης στον χάρτη (σε μέτρα)">📏 Μέτρηση</button>
       <button id="mapAreaBtn" class="act btn-secondary" type="button" title="Υπολογισμός εμβαδού έκτασης από σημεία στον χάρτη (τ.μ./στρ.)">📐 Εμβαδόν</button>
       <button id="mapClearBtn" class="act btn-secondary" type="button" title="Διαγραφή όλων των επιλεγμένων ΚΑΕΚ από τον χάρτη και τη λίστα">🧹 Καθαρισμός</button>
@@ -386,7 +412,7 @@
 
     <div id="addRow" style="display:none;margin-top:0.8rem;">
       <div class="rlabel">Έτοιμη γραμμή για τη ΛΙΣΤΑ-TOPOGRAFIKA</div>
-      <div id="addRowText" style="font-family:monospace;font-size:0.82rem;background:#f7f8fa;border:1px solid #dde1e7;border-radius:8px;padding:0.5rem 0.7rem;word-break:break-word;white-space:pre-wrap;"></div>
+      <div id="addRowText" style="font-family:monospace;font-size:0.82rem;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:0.5rem 0.7rem;word-break:break-word;white-space:pre-wrap;"></div>
       <div class="btn-mini-row" style="margin-top:0.5rem;">
         <button id="addRowCopy" class="act btn-secondary">Αντιγραφή γραμμής</button>
       </div>
@@ -817,6 +843,22 @@ async function downloadForestDxfFor(list, btn){
 }
 
 /* ═══ Πλαίσιο διαλόγου γεωτεμαχίου (popup στον χάρτη) ═══ */
+/* ═══ Θέμα light / dark (μένει αποθηκευμένο στη συσκευή) ═══ */
+function applyTheme(t){
+  const dark=t==='dark', b=$('themeBtn');
+  if(dark) document.documentElement.dataset.theme='dark'; else delete document.documentElement.dataset.theme;
+  document.querySelector('meta[name="theme-color"]').content=dark?'#0f1115':'#f4f5f7';
+  b.textContent=dark?'☀️':'🌙';
+  b.title=dark?'Αλλαγή σε ανοιχτό θέμα':'Αλλαγή σε σκούρο θέμα';
+  b.setAttribute('aria-label',b.title);
+}
+applyTheme(document.documentElement.dataset.theme);
+$('themeBtn').addEventListener('click', ()=>{
+  const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  applyTheme(t);
+  try{ localStorage.setItem('kaek_theme',t); }catch(e){}
+});
+
 let parcelPopup=null;
 const PD_AR_LABEL={dimos:'Δήμος',dimEnot:'Δημοτική Ενότητα',koinot:'Κοινότητα'};
 function pdAdminRow(rec, ar){
@@ -2025,18 +2067,18 @@ $('mapAnoxisBtn').addEventListener('click', ()=>{
   const hint=(window.POL && window.POL.getZoneHint)?window.POL.getZoneHint():null;
   if(hint && hint.kaek && rec && hint.kaek===rec.kaek && (hint.urban||hint.rural)){
     if(hint.borderline){
-      zoneNote='<br><span style="color:#8f261d">🔎 Ένδειξη πολεοδομικών: ΟΡΙΑΚΟ εντός/εκτός — επίλεξε χειροκίνητα</span>';
+      zoneNote='<br><span style="color:var(--warn-text)">🔎 Ένδειξη πολεοδομικών: ΟΡΙΑΚΟ εντός/εκτός — επίλεξε χειροκίνητα</span>';
     } else if(hint.zone){
       const rb=document.querySelector('input[name=anoxisZone][value="'+hint.zone+'"]'); if(rb) rb.checked=true;
-      zoneNote='<br><span style="color:#075766">🔎 Ένδειξη πολεοδομικών: προ-επιλέχθηκε «'+(hint.zone==='urban'?'Αστικός':'Εξωαστικός')+'» — επιβεβαίωση από Γραφείο Κτηματογράφησης</span>';
+      zoneNote='<br><span style="color:var(--info-text)">🔎 Ένδειξη πολεοδομικών: προ-επιλέχθηκε «'+(hint.zone==='urban'?'Αστικός':'Εξωαστικός')+'» — επιβεβαίωση από Γραφείο Κτηματογράφησης</span>';
     }
   } else {
     zoneNote='<br><span style="color:var(--text-muted)">ℹ️ Για αυτόματη ένδειξη Αστικού/Εξωαστικού, τρέξε πρώτα «🧭 Άντληση Πολεοδομικών».</span>';
   }
   $('anoxisFile').innerHTML='Αρχείο: '+escapeHtml(loadedDxfName||'—')
     + (gis
-        ? '<br><span style="color:#075766">➕ Προστίθεται αυτόματα το GIS περίγραμμα ΚΑΕΚ '+escapeHtml(rec.kaek)+' ως PST_KAEK</span>'
-        : '<br><span style="color:#8f261d">⚠️ Χωρίς επιλεγμένο γεωτεμάχιο GIS — το DXF πρέπει να έχει δικό του layer PST_KAEK</span>')
+        ? '<br><span style="color:var(--info-text)">➕ Προστίθεται αυτόματα το GIS περίγραμμα ΚΑΕΚ '+escapeHtml(rec.kaek)+' ως PST_KAEK</span>'
+        : '<br><span style="color:var(--warn-text)">⚠️ Χωρίς επιλεγμένο γεωτεμάχιο GIS — το DXF πρέπει να έχει δικό του layer PST_KAEK</span>')
     + zoneNote;
   $('anoxisModal').style.display='flex';
 });
