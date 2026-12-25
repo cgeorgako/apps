@@ -1708,7 +1708,7 @@ async function loadViewportParcels(){
   if(mapObj.getZoom()<16){ parcelsLayer.clearLayers(); return; }
   const b=mapObj.getBounds();
   const env=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].join(',');
-  const url=`${ARCGIS_URL}?f=json&geometry=${encodeURIComponent(env)}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=KAEK&returnGeometry=true&outSR=4326&resultRecordCount=400`;
+  const url=`${ARCGIS_URL}?f=json&geometry=${encodeURIComponent(env)}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=KAEK&returnGeometry=true&outSR=4326&resultRecordCount=2000`;
   try{
     if(parcelsAbort) parcelsAbort.abort();
     parcelsAbort=new AbortController();
