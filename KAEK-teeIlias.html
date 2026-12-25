@@ -511,6 +511,8 @@ const $ = id => document.getElementById(id);
    δημόσιο (ArcGIS 499 «Token Required») — αντικαταστάθηκε από το LEITOURGOUN_EGSA_gdb
    του ίδιου οργανισμού, που έχει τα ίδια πεδία (KAEK, AREA, PERIMETER) και πολύγωνα. */
 const ARCGIS_URL = "https://services-eu1.arcgis.com/40tFGWzosjaLJpmn/arcgis/rest/services/LEITOURGOUN_EGSA_gdb/FeatureServer/0/query";
+// Κάθετες ιδιοκτησίες / αποκλειστικές χρήσεις (λειτουργούν Κτηματολόγιο): KAEK γεωτεμαχίου + VP_NUM (αρ. καθέτου)
+const FS_VERT     = "https://services-eu1.arcgis.com/40tFGWzosjaLJpmn/arcgis/rest/services/GEOTEMAXIA_APOKLEISTIKES_ON_gdb/FeatureServer/0/query";
 // Θεματικά overlays (ίδιος ArcGIS org Κτηματολογίου, EPSG:3857, πολύγωνα)
 const FS_FOREST   = "https://services-eu1.arcgis.com/40tFGWzosjaLJpmn/arcgis/rest/services/DASIKA_KYROSH_P_gdb/FeatureServer/0/query";   // Δασικός χάρτης (κυρωμένος)
 const FS_NAT_SCI  = "https://services-eu1.arcgis.com/40tFGWzosjaLJpmn/arcgis/rest/services/NATURA_SCI_P_gdb/FeatureServer/0/query";      // Natura SCI
@@ -1571,6 +1573,9 @@ let archZonesLayer=null, archZonesOn=false, archZonesAbort={c:null};
    του δικού μας ενδιάμεσου (apps-script/emsy-proxy.gs). Κενό URL → το layer δεν εμφανίζεται. */
 const EMSY_PROXY_URL='https://script.google.com/macros/s/AKfycbzqoqrAsCv-dmlpuruknqkvofi_DG8Jx5V11Mu7xyBeTdN1Drp2rRIyOX0nMY7oqCs/exec';
 const EMSY_MINZOOM=15;
+const PARCEL_STYLE={color:'#c9a227',weight:2,fill:true,fillOpacity:0.04,interactive:false};
+const VERT_COLOR='#00b7ff';
+let vertLayer=null, vertOn=true, vertAbort=null;
 let emsyLayer=null, emsyOn=false, emsyAbort={c:null};
 const FOREST_MINZOOM=14, NATURA_MINZOOM=10, ARCHZONES_MINZOOM=12;
 let measureLayer=null, measureMode=false, measurePts=[], measureClickTimer=null;
@@ -1612,6 +1617,11 @@ function initMap(){
   mapObj.getPane('apaaPane').style.zIndex=340;
   mapObj.getPane('apaaPane').style.pointerEvents='none';
   const apaa=L.tileLayer(TILE_APAA,{maxZoom:22,maxNativeZoom:19,opacity:0.85,crossOrigin:true,pane:'apaaPane',attribution:'ΑΑΔΕ — Ζώνες Αντικειμενικών Αξιών'});
+  // Κάθετες ιδιοκτησίες: κάτω από τα όρια ΚΑΕΚ, ώστε στις κοινές πλευρές να υπερισχύει το περίγραμμα του γεωτεμαχίου
+  mapObj.createPane('vertPane');
+  mapObj.getPane('vertPane').style.zIndex=390;
+  mapObj.getPane('vertPane').style.pointerEvents='none';
+  vertLayer=L.layerGroup().addTo(mapObj);
   // Θεματικά overlays (ανά viewport)
   forestLayer=L.layerGroup();
   naturaLayer=L.layerGroup();
@@ -1619,11 +1629,13 @@ function initMap(){
   emsyLayer=L.layerGroup();
   L.control.layers(
     {'Δορυφορικό':sat,'Google Earth':gsat,'Χάρτης (OSM)':osm},
-    {'Ετικέτες (οδοί/οικισμοί)':labels, '🏺 Αρχαιολογικές Ζώνες':archZonesLayer, '🌲 Δασικός χάρτης':forestLayer, '🔵 Natura 2000':naturaLayer, ...(EMSY_PROXY_URL?{'💧 Σημεία υδροληψίας (ΕΜΣΥ)':emsyLayer}:{}), '💶 Ζώνες Αντικ. Αξιών':apaa},
+    {'Ετικέτες (οδοί/οικισμοί)':labels, '🟦 Κάθετες ιδιοκτησίες':vertLayer, '🏺 Αρχαιολογικές Ζώνες':archZonesLayer, '🌲 Δασικός χάρτης':forestLayer, '🔵 Natura 2000':naturaLayer, ...(EMSY_PROXY_URL?{'💧 Σημεία υδροληψίας (ΕΜΣΥ)':emsyLayer}:{}), '💶 Ζώνες Αντικ. Αξιών':apaa},
     {position:'topright'}
   ).addTo(mapObj);
   mapObj.on('overlayadd', e=>{
-    if(e.layer===forestLayer){ forestOn=true;
+    if(e.layer===vertLayer){ vertOn=true;
+      if(mapObj.getZoom()<16) showToast('🟦 Κάνε zoom (≥16) για τις κάθετες ιδιοκτησίες'); else loadViewportVerticals(); }
+    else if(e.layer===forestLayer){ forestOn=true;
       if(mapObj.getZoom()<FOREST_MINZOOM) showToast('🌲 Κάνε zoom (≥'+FOREST_MINZOOM+') για να εμφανιστεί ο δασικός χάρτης'); else loadForest(); }
     else if(e.layer===naturaLayer){ naturaOn=true; loadNatura(); }
     else if(e.layer===emsyLayer){ emsyOn=true;
@@ -1632,7 +1644,8 @@ function initMap(){
       if(mapObj.getZoom()<ARCHZONES_MINZOOM) showToast('🏺 Κάνε zoom (≥'+ARCHZONES_MINZOOM+') για τις αρχαιολογικές ζώνες'); else loadArchZones(); }
   });
   mapObj.on('overlayremove', e=>{
-    if(e.layer===forestLayer){ forestOn=false; if(forestAbort.c) forestAbort.c.abort(); forestLayer.clearLayers(); }
+    if(e.layer===vertLayer){ vertOn=false; if(vertAbort) vertAbort.abort(); vertLayer.clearLayers(); }
+    else if(e.layer===forestLayer){ forestOn=false; if(forestAbort.c) forestAbort.c.abort(); forestLayer.clearLayers(); }
     else if(e.layer===naturaLayer){ naturaOn=false; if(naturaAbort.c) naturaAbort.c.abort(); naturaLayer.clearLayers(); }
     else if(e.layer===emsyLayer){ emsyOn=false; if(emsyAbort.c) emsyAbort.c.abort(); emsyLayer.clearLayers(); }
     else if(e.layer===archZonesLayer){ archZonesOn=false; if(archZonesAbort.c) archZonesAbort.c.abort(); archZonesLayer.clearLayers(); }
@@ -1666,6 +1679,7 @@ function initMap(){
     else if(areaMode){ clearTimeout(areaClickTimer); if(areaPts.length){ areaPts.pop(); redrawArea(); } }
   });
   mapObj.on('moveend', loadViewportParcels);
+  mapObj.on('moveend', loadViewportVerticals);
   // Κουμπιά μέσα στο πλαίσιο διαλόγου γεωτεμαχίου (event delegation στο popup)
   mapObj.on('popupopen', e=>{
     const el=e.popup && e.popup.getElement && e.popup.getElement(); if(!el) return;
@@ -1686,7 +1700,7 @@ function initMap(){
       });
     });
   });
-  setTimeout(()=>{ mapObj.invalidateSize(); loadViewportParcels(); drawSelectionHighlights(); },80);
+  setTimeout(()=>{ mapObj.invalidateSize(); loadViewportParcels(); loadViewportVerticals(); drawSelectionHighlights(); },80);
 }
 let parcelsErrShown=false;   // ένα μήνυμα σφάλματος ανά διακοπή (όχι σε κάθε μετακίνηση χάρτη)
 async function loadViewportParcels(){
@@ -1701,12 +1715,29 @@ async function loadViewportParcels(){
     const data=await readArcgis(await fetch(url,{signal:parcelsAbort.signal}));
     parcelsErrShown=false;
     parcelsLayer.clearLayers();
-    (data.features||[]).forEach(f=>{ if(!f.geometry||!f.geometry.rings) return; L.polygon(f.geometry.rings.map(r=>r.map(p=>[p[1],p[0]])),{color:'#c9a227',weight:1,fill:true,fillOpacity:0.04,interactive:false}).addTo(parcelsLayer); });
+    (data.features||[]).forEach(f=>{ if(!f.geometry||!f.geometry.rings) return; L.polygon(f.geometry.rings.map(r=>r.map(p=>[p[1],p[0]])),PARCEL_STYLE).addTo(parcelsLayer); });
   }catch(err){
     if(err && err.name==='AbortError') return;          // κανονική ακύρωση παλαιότερου αιτήματος
     console.error(err);
     if(!parcelsErrShown){ parcelsErrShown=true; cadastreFailToast(err,'Δεν φορτώθηκαν τα όρια γεωτεμαχίων — έλεγξε το internet'); }
   }
+}
+/* Όρια καθέτων ιδιοκτησιών (ίδιο ελάχιστο zoom με τα γεωτεμάχια) */
+async function loadViewportVerticals(){
+  if(!mapObj||!vertLayer||!vertOn) return;
+  if(vertAbort) vertAbort.abort();
+  if(mapObj.getZoom()<16){ vertLayer.clearLayers(); return; }
+  const b=mapObj.getBounds();
+  const env=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].join(',');
+  const url=`${FS_VERT}?f=json&geometry=${encodeURIComponent(env)}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=KAEK,VP_NUM&returnGeometry=true&outSR=4326`;
+  const ac=vertAbort=new AbortController();
+  try{
+    const data=await readArcgis(await fetch(url,{signal:ac.signal}));
+    if(!vertOn || ac.signal.aborted) return;
+    vertLayer.clearLayers();
+    (data.features||[]).forEach(f=>{ if(!f.geometry||!f.geometry.rings) return;
+      L.polygon(f.geometry.rings.map(r=>r.map(p=>[p[1],p[0]])),{color:VERT_COLOR,weight:2,fill:false,interactive:false,pane:'vertPane'}).addTo(vertLayer); });
+  }catch(err){ if(!(err && err.name==='AbortError')) console.error(err); }   // σιωπηλά: τα όρια ΚΑΕΚ έχουν δικό τους μήνυμα
 }
 /* ═══ Θεματικά overlays: Δασικός χάρτης & Natura (ArcGIS FeatureServer ανά viewport) ═══ */
 async function queryFeatures(url, abortRef){
@@ -1744,8 +1775,8 @@ async function loadForest(){
       // «ΑΑ»/«ΠΑ» (μη δασικό): μόνο περίγραμμα, χωρίς πράσινο γέμισμα
       const code=(a.KATHGORDX||'').trim();
       const noFill = code==='ΑΑ' || code==='ΠΑ';
-      return noFill ? {color:'#1b5e20',weight:1,fill:false,interactive:false}
-                    : {color:'#1b5e20',weight:1,fillColor:'#2e7d32',fillOpacity:0.28,interactive:false};
+      return noFill ? {color:'#1b5e20',weight:2.5,fill:false,interactive:false}
+                    : {color:'#1b5e20',weight:2.5,fillColor:'#2e7d32',fillOpacity:0.28,interactive:false};
     }, a=>{
       const dx=a.KATHGORDX||'—', al1=a.KATHGORAL1||'', al2=a.KATHGORAL2||'';
       return '<b>🌲 Δασικός χάρτης (κυρωμένος)</b><br>Χαρακτηρισμός: <b>'+escapeHtml(dx)+'</b>'
@@ -1831,7 +1862,7 @@ function drawSelectionHighlights(){
   for(const rec of selected){
     if(!rec.ringsEGSA) continue;
     const color = rec.overlaps ? '#e11d48' : '#4285F4';
-    L.polygon(egsaRingsToLatLngs(rec.ringsEGSA), {color, weight:2, fillColor:color, fillOpacity:0.15}).addTo(highlightsLayer);
+    L.polygon(egsaRingsToLatLngs(rec.ringsEGSA), {color, weight:3.5, fillColor:color, fillOpacity:0.15}).addTo(highlightsLayer);
     if(rec.overlaps && rec.point){
       L.circleMarker([rec.point.lat, rec.point.lon], {radius:7, color:'#ffffff', weight:2, fillColor:'#e11d48', fillOpacity:1}).addTo(highlightsLayer);
     }
@@ -2150,6 +2181,7 @@ function buildMapCanvas(){
   });
 
   // 2) Όρια γεωτεμαχίων (parcels) — όπως φαίνονται στον χάρτη
+  if(vertOn && vertLayer) drawVectorLayer(ctx, vertLayer);
   drawVectorLayer(ctx, parcelsLayer);
   if(archZonesOn && archZonesLayer) drawVectorLayer(ctx, archZonesLayer);
   if(forestOn && forestLayer) drawVectorLayer(ctx, forestLayer);
@@ -2166,7 +2198,7 @@ function buildMapCanvas(){
       ring.forEach((ll,i)=>{ const p=mapObj.latLngToContainerPoint(ll); if(i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); });
       ctx.closePath();
       ctx.fillStyle=hexToRgba(color,0.15); ctx.fill();
-      ctx.lineWidth=2; ctx.strokeStyle=color; ctx.stroke();
+      ctx.lineWidth=3.5; ctx.strokeStyle=color; ctx.stroke();
     }
     if(rec.overlaps && rec.point){
       const p=mapObj.latLngToContainerPoint([rec.point.lat, rec.point.lon]);
